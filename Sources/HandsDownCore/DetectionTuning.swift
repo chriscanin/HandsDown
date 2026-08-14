@@ -61,6 +61,9 @@ public struct Preferences: Sendable, Codable, Equatable {
     /// Opacity of the screen-edge border, 0.2...1.
     public var overlayIntensity: Double
 
+    /// Dock app or status bar app. Never both.
+    public var interfaceMode: InterfaceMode
+
     public init(
         sensitivity: Double = 0.5,
         reactionSpeed: Double = 0.5,
@@ -69,7 +72,8 @@ public struct Preferences: Sendable, Codable, Equatable {
         showsSkeleton: Bool = true,
         mirrorsPreview: Bool = true,
         startsWatchingOnLaunch: Bool = true,
-        overlayIntensity: Double = 0.8
+        overlayIntensity: Double = 0.8,
+        interfaceMode: InterfaceMode = .window
     ) {
         self.sensitivity = sensitivity
         self.reactionSpeed = reactionSpeed
@@ -79,6 +83,7 @@ public struct Preferences: Sendable, Codable, Equatable {
         self.mirrorsPreview = mirrorsPreview
         self.startsWatchingOnLaunch = startsWatchingOnLaunch
         self.overlayIntensity = overlayIntensity
+        self.interfaceMode = interfaceMode
     }
 
     /// The two sliders, expanded into detector settings.
@@ -107,6 +112,7 @@ public struct Preferences: Sendable, Codable, Equatable {
         startsWatchingOnLaunch = try c.decodeIfPresent(Bool.self, forKey: .startsWatchingOnLaunch)
             ?? d.startsWatchingOnLaunch
         overlayIntensity = try c.decodeIfPresent(Double.self, forKey: .overlayIntensity) ?? d.overlayIntensity
+        interfaceMode = try c.decodeIfPresent(InterfaceMode.self, forKey: .interfaceMode) ?? d.interfaceMode
     }
 }
 

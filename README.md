@@ -41,9 +41,16 @@ webcam ──▶ AVCaptureVideoDataOutput ──▶ Vision ──▶ geometry �
    frames to appear and nine consecutive clear frames to go away. Asymmetric on
    purpose: a border that strobes while your hand hovers at the boundary is worse
    than no border at all.
-5. **Alert.** A borderless, click-through window on every screen, at screen-saver
-   level, joining all Spaces, so it shows up over full-screen apps and passes
+5. **Alert.** A borderless, click-through window on every screen that passes
    every mouse event through to whatever is underneath.
+
+   Getting it to survive another app going fullscreen takes two specific
+   settings. The window sits at `CGShieldingWindowLevel()`, because a fullscreen
+   app gets its own Space and `.screenSaver` ends up behind it. And its
+   collection behavior is `.canJoinAllSpaces` **without** `.fullScreenAuxiliary`
+   -- that flag reads like the one you want, but it associates a window with its
+   *own app's* fullscreen window, which is useless when the whole point is
+   covering somebody else's, and it fights the flag that actually works.
 
 ## What it does not do
 
@@ -77,11 +84,30 @@ Development certificate otherwise, and falls back to ad-hoc. It always applies
 `com.apple.security.device.camera` -- under the hardened runtime, macOS refuses
 camera access outright without it and never even shows the prompt.
 
+## Two modes, one at a time
+
+**App window** is an ordinary Mac app: Dock icon, a window with the live preview,
+no menu bar item.
+
+**Menu bar** has no Dock icon and no window. The whole app -- preview, stats and
+every setting -- lives in a panel hanging off a status bar icon that shows at a
+glance whether it is watching, and turns red while it is alerting.
+
+The switch is a segmented control in the Mode section, it takes effect
+immediately, and it is remembered. Menu bar mode is not a cut-down mode: the
+panel reuses the same section views the window does, so nothing is missing from
+either one.
+
+The app launches as `LSUIElement` and promotes itself to a regular app when
+window mode is selected, rather than the other way round, so menu bar mode does
+not flash a Dock icon on every launch.
+
 ## Using it
 
 - **Start Watching** turns the camera on. The camera light comes on with it.
-- Closing the window leaves it watching. The menu bar icon shows the current
-  state, and holds pause, today's count, and the current clean run.
+- In window mode, closing the window leaves it watching; the Dock icon reopens it.
+- **Test the alert** flashes the border for two seconds, so the strength slider
+  can be judged without having to touch your face.
 - **Sensitivity** sets how far outside your detected face still counts, from a
   box tighter than your face to one a third wider.
 - **Reaction** trades certainty for speed: from seven frames of confirmation
@@ -101,7 +127,13 @@ camera.
 | --- | --- |
 | `Sources/HandsDownCore` | Pure logic. Geometry, hysteresis, stats, preview projection, preferences. No AVFoundation, no Vision, no UI. |
 | `Sources/HandsDownApp` | Capture session, Vision requests, overlay windows, SwiftUI views. |
-| `Tests/HandsDownCoreTests` | 38 tests over the core, using swift-testing. |
+| `Tests/HandsDownCoreTests` | 40 tests over the core, using swift-testing. |
+
+The app owns its lifecycle in AppKit (`main.swift`) rather than using a SwiftUI
+`App`. Switching between a Dock app with a window and a status bar app with
+neither, at runtime, needs a `Window` scene that does not open itself at launch
+and a `MenuBarExtra` that can be inserted and removed on demand, and macOS 14
+offers no reliable way to do either. The views inside are still SwiftUI.
 
 `DetectionFrame` is the only thing that crosses from the capture queue to the
 main actor, and it is a value type all the way down. No pixel buffer or Vision

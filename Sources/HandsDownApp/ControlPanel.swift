@@ -10,6 +10,7 @@ struct ControlPanel: View {
                 WatchButton()
                 Scoreboard()
                 WeekChart()
+                InterfaceSection()
                 DetectionSection()
                 AlertsSection()
             }
@@ -102,6 +103,30 @@ struct WeekChart: View {
     }
 }
 
+struct InterfaceSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel("Mode")
+            Picker("Mode", selection: $model.preferences.interfaceMode) {
+                ForEach(InterfaceMode.allCases) { mode in
+                    Label(mode.title, systemImage: mode.symbol).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+
+            Text(model.preferences.interfaceMode.explanation)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 struct DetectionSection: View {
     @Environment(AppModel.self) private var model
 
@@ -159,6 +184,8 @@ struct AlertsSection: View {
                     low: "Subtle",
                     high: "Loud"
                 )
+                Button("Test the alert") { model.flashAlertPreview() }
+                    .controlSize(.small)
             }
             Toggle("Play a sound", isOn: $model.preferences.playsSound)
 

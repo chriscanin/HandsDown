@@ -24,6 +24,11 @@
 	<string>14.0</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<!-- Launch with no Dock icon. Window mode promotes to a regular app at
+	     startup; menu bar mode stays here. Starting the other way round would
+	     flash a Dock icon on every launch in menu bar mode. -->
+	<key>LSUIElement</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>HandsDown watches for your hands reaching your face. Frames are analyzed on your Mac and thrown away immediately -- nothing is recorded, saved, or sent anywhere.</string>
 	<key>NSHumanReadableCopyright</key>

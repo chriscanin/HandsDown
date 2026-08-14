@@ -53,6 +53,22 @@ struct PreferencesTests {
         // Everything absent falls back to the default rather than failing to decode.
         #expect(restored.showsOverlay == Preferences().showsOverlay)
         #expect(restored.reactionSpeed == Preferences().reactionSpeed)
+        // Saved before interface modes existed, so it opens as a window app.
+        #expect(restored.interfaceMode == .window)
+    }
+
+    @Test("The chosen interface mode is remembered")
+    func interfaceModeRoundTrips() throws {
+        let stored = Preferences(interfaceMode: .menuBar)
+        let restored = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(stored))
+        #expect(restored.interfaceMode == .menuBar)
+    }
+
+    @Test("Interface modes are exclusive and both are offered")
+    func interfaceModesAreExclusive() {
+        #expect(InterfaceMode.allCases.count == 2)
+        #expect(InterfaceMode.window != InterfaceMode.menuBar)
+        #expect(InterfaceMode.allCases.allSatisfy { !$0.title.isEmpty && !$0.explanation.isEmpty })
     }
 
     @Test("Preferences round-trip")

@@ -51,8 +51,13 @@ final class AppModel {
             overlay.setIntensity(preferences.overlayIntensity)
             if !preferences.showsOverlay { overlay.setVisible(false) }
             else if frame.isAlerting { overlay.setVisible(true) }
+            if preferences.interfaceMode != oldValue.interfaceMode { applyInterfaceMode() }
         }
     }
+
+    // Presentation is owned by AppKit controllers; the delegate holds them.
+    private weak var windowController: MainWindowController?
+    private weak var menuBar: MenuBarController?
 
     private let overlay = OverlayController()
 
@@ -82,10 +87,55 @@ final class AppModel {
 
     var todaysTouches: Int { stats.count(on: DayKey(Date())) }
 
+    func attach(windowController: MainWindowController, menuBar: MenuBarController) {
+        self.windowController = windowController
+        self.menuBar = menuBar
+    }
+
     func onLaunch() {
         permission = .current
+        applyInterfaceMode()
         if preferences.startsWatchingOnLaunch {
             Task { await startWatching() }
+        }
+    }
+
+    /// Puts the app into exactly one of its two presentations.
+    ///
+    /// The ordering matters in both directions: drop the presentation being left
+    /// before adopting the new one, or you get a Dock icon and a status item at
+    /// the same time for a frame.
+    private func applyInterfaceMode() {
+        switch preferences.interfaceMode {
+        case .window:
+            menuBar?.setVisible(false)
+            NSApp.setActivationPolicy(.regular)
+            windowController?.show()
+        case .menuBar:
+            windowController?.hide()
+            NSApp.setActivationPolicy(.accessory)
+            menuBar?.setVisible(true)
+        }
+    }
+
+    /// Brings the window forward, switching modes first if the app is currently
+    /// living in the menu bar.
+    func presentMainWindow() {
+        if preferences.interfaceMode == .window {
+            windowController?.show()
+        } else {
+            preferences.interfaceMode = .window
+        }
+    }
+
+    /// Shows the border for a couple of seconds so the strength slider can be
+    /// judged without having to touch your face.
+    func flashAlertPreview() {
+        overlay.setVisible(true)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            guard !frame.isAlerting else { return }
+            overlay.setVisible(false)
         }
     }
 

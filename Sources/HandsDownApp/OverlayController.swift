@@ -103,11 +103,23 @@ final class OverlayController {
         window.ignoresMouseEvents = true
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
-        window.level = .screenSaver
+
+        // Two settings decide whether the border survives another app going
+        // fullscreen, and both are easy to get subtly wrong.
+        //
+        // The shielding level sits above the menu bar and above the window level
+        // a fullscreen app occupies. `.screenSaver` is not enough: a fullscreen
+        // app gets its own Space, and the border ends up behind it.
+        //
+        // `.fullScreenAuxiliary` looks like the right flag from its name, but it
+        // associates a window with *its own app's* fullscreen window. Since the
+        // whole point here is covering somebody else's fullscreen app, it does
+        // nothing useful and fights `.canJoinAllSpaces`, which is the flag that
+        // actually makes the window follow you between Spaces.
+        window.level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
         window.collectionBehavior = [
             .canJoinAllSpaces,
             .stationary,
-            .fullScreenAuxiliary,
             .ignoresCycle,
         ]
         window.setFrame(screen.frame, display: false)
